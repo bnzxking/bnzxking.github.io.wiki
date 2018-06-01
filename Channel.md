@@ -58,3 +58,40 @@ public interface ByteChannel extends ReadableByteChannel, WritableByteChannel{
 read( )方法的 ReadableByteChannel 接口，而另一个 channel 类也许实现 WritableByteChannel 接口以
 提供 write( )方法。实现这两种接口其中之一的类都是单向的，只能在一个方向上传输数据。如果
 一个类同时实现这两个接口，那么它是双向的，可以双向传输数据。
+
+ByteChannel 接口，该接口引申出了 ReadableByteChannel 和WritableByteChannel 两个接口。ByteChannel 接口本身并不定义新的 API 方法，它是一种用来聚集它自己以一个新名称继承的多个接口的便捷接口。根据定义，实现 ByteChannel 接口的通道会同时实现 ReadableByteChannel 和 WritableByteChannel 两个接口，所以此类通道是双向的;
+
+通道会连接一个特定 I/O 服务且通道实例（channel instance）的性能受它所连接的 I/O 服务的特征限制.
+
+ 参考
+```
+com.bnzxking.learning.nio.java.BufferCopy
+```
+这个实例中充分说明了读写怎么处理缓冲区的问题，一种是使用compact保证数据不丢失，另外一种是使用hasRemaining保证读取了所以的缓冲区数据。
+
+### 关闭通道
+
+```
+package java.nio.channels;
+public interface Channel
+{
+public boolean isOpen( );
+public void close( ) throws IOException;
+}
+```
+调用通道的close( )方法时，可能会导致在通道关闭底层I/O服务的过程中线程暂时阻塞 ，哪怕该通道处于非阻塞模式。通道关闭时的阻塞行为（如果有的话）是高度取决于操作系统或者文件系统的。在一个通道上多次调用close( )方法是没有坏处的，但是如果第一个线程在close( )方法中阻塞，那么在它完成关闭通道之前，任何其他调用close( )方法都会**阻塞**。后续在该已关闭的通道上调用close( )不会产生任何操作，只会立即返回。
+
+如果一个通道实现 InterruptibleChannel 接口它的行为以下述语义为准：如果一个线程在一个通道上被阻塞并且同时被中断（由调用该被阻塞线程的 interrupt( )方法的另一个线程中断），那么该通道将被关闭，该被阻塞线程也会产生一个 ClosedByInterruptException 异常。此外，假如一个线程的 interrupt status 被设置并且该线程试图访问一个通道，那么这个通道将立即被关闭，同时将抛出相同的 ClosedByInterruptException 异常。
+
+***这种类似于传染的处理方式，就是可能通道的访问线程有很多，但是当其中一个线程被设置了中断状态，那么被他访问的通道都会被关闭。***
+
+可中断的通道也是可以异步关闭的。实现 InterruptibleChannel 接口的通道可以在任何时候被关，即使有另一个被阻塞的线程在等待该通道上的一个 I/O 操作完成。当一个通道被关闭时，休眠在该通道上的所有线程都将被唤醒并接收到一个 AsynchronousCloseException 异常。接着通道就被关闭并将不再可用。
+
+查看实例
+com.bnzxking.learning.nio.java.CloseTest
+
+#Scatter/Gather
+
+
+
+
