@@ -88,10 +88,26 @@ public void close( ) throws IOException;
 可中断的通道也是可以异步关闭的。实现 InterruptibleChannel 接口的通道可以在任何时候被关，即使有另一个被阻塞的线程在等待该通道上的一个 I/O 操作完成。当一个通道被关闭时，休眠在该通道上的所有线程都将被唤醒并接收到一个 AsynchronousCloseException 异常。接着通道就被关闭并将不再可用。
 
 查看实例
+```
 com.bnzxking.learning.nio.java.CloseTest
+```
 
-#Scatter/Gather
+### Scatter/Gather
 
+通道提供了一种被称为 Scatter/Gather 的重要新功能。Scatter/Gather是一个简单却强大的概念，它是指在多个缓冲区上实现一个简单的 I/O 操作。对于一个 write 操作而言，数据是从几个缓冲区按顺序抽取（称为 gather）并沿着通道发送的。缓冲区本身并不需要具备这种 gather 的能力（通常它们也没有此能力）。该 gather 过程的效果就好比全部缓冲区的内容被连结起来，并在发送数据前存放到一个大的缓冲区中。对于 read 操作而言，从通道读取的数据会按顺序被散布（称为 scatter）到多个缓冲区，将每个缓冲区填满直至通道中的数据或者缓冲区的最大空间被消耗完。
 
+大多数现代操作系统都支持本地矢量 I/O（native vectored I/O）。当您在一个通道上请求一个Scatter/Gather 操作时，该请求会被翻译为适当的本地调用来直接填充或抽取缓冲区。这是一个很大的进步，因为减少或避免了缓冲区拷贝和系统调用。Scatter/Gather 应该使用直接的 ByteBuffers 以从本地 I/O 获取最大性能优势。
 
+```
+public interface ScatteringByteChannel extends ReadableByteChannel{
+   public long read (ByteBuffer [] dsts) throws IOException;
+   public long read (ByteBuffer [] dsts, int offset, int length) throws IOException;
+}
+public interface GatheringByteChannel extends WritableByteChannel{
+   public long write(ByteBuffer[] srcs) throws IOException;
+   public long write(ByteBuffer[] srcs, int offset, int length)throws IOException;
+}
+```
+
+数据从缓冲区阵列引用的每个缓冲区中 gather 并被组合成沿着通道发送的字节流。
 
